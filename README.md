@@ -1,2 +1,34 @@
 # spark-llm
-Backprop-free 52.2M GPT-2 (50,257 vocab) pretraining on OpenWebText with autograd disabled — 4.9916 owt loss at 49M tokens.
+
+Backprop-free **52.2M**-parameter GPT-2 (`50,257` vocab) pretraining on OpenWebText with `autograd: OFF` (`4.9916` best `owt` validation loss at `49.00M` tokens).
+
+## Run Summary (`0M`–`50M` Tokens)
+- **Author:** `anmalilja-ops`
+- **Script:** `SPARK_v4.py` (`autograd: OFF`)
+- **Parameters:** `52.2M` (full GPT-2 vocabulary: `50,257` tokens)
+- **Target Schedule:** Extended from `250M` to `2000M` tokens at step `5249` (`21.50M` tok)
+- **Init (`0.00M` tok):** `owt 10.9481` | `wiki 10.9668`
+- **Best through `50M` (`49.00M` tok, step `11964`):** `owt 4.9916` | `wiki 6.7755`
+- **At `50.00M` tok (step `12209`):** `owt 5.0428` | `wiki 6.8258` | `29,502 tok/s`
+
+## Logged Checkpoints
+
+| Step | Tokens | Train | OpenWebText (`owt`) | WikiText (`wiki`) | `emb_rms` | `lr` | `ret` | Throughput |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.00M | — | 10.9481 | 10.9668 | — | — | — | — |
+| 245 | 1.00M | 9.0685 | 7.1786 | 8.4797 | 0.0204 | 0.000075 | 0.001 | 26828 tok/s |
+| 1221 | 5.00M | 6.2575 | 6.1197 | 7.7550 | 0.0251 | 0.000300 | 0.050 | 28406 tok/s |
+| 2442 | 10.00M | 5.8799 | 5.7085 | 7.2914 | 0.0304 | 0.000300 | 0.050 | 28707 tok/s |
+| 3663 | 15.00M | 5.6777 | 5.4859 | 7.2680 | 0.0344 | 0.000299 | 0.050 | 28571 tok/s |
+| 4883 | 20.00M | 5.5736 | 5.3937 | 7.1524 | 0.0371 | 0.000297 | 0.050 | 28482 tok/s |
+| 6105 | 25.00M | 5.4081 | 5.2984 | 7.0039 | 0.0396 | 0.000300 | 0.050 | 28371 tok/s |
+| 7326 | 30.00M | 5.2750 | 5.2020 | 6.9372 | 0.0418 | 0.000300 | 0.050 | 28819 tok/s |
+| 8546 | 35.00M | 5.2422 | 5.1613 | 6.9253 | 0.0436 | 0.000300 | 0.050 | 29289 tok/s |
+| 9767 | 40.00M | 5.2933 | 5.1119 | 6.8453 | 0.0451 | 0.000300 | 0.049 | 29429 tok/s |
+| 10988 | 45.00M | 5.1617 | 5.0519 | 6.7750 | 0.0463 | 0.000300 | 0.050 | 29542 tok/s |
+| 11964 | 49.00M | 5.1471 | **4.9916** | 6.7755 | 0.0471 | 0.000300 | 0.050 | 29463 tok/s |
+| 12209 | 50.00M | 5.2276 | 5.0428 | 6.8258 | 0.0473 | 0.000300 | 0.050 | 29502 tok/s |
+
+## Running
+```bash
+py -3.11 SPARK_v4.py
