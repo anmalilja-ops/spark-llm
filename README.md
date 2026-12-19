@@ -1,4 +1,4 @@
-# SPARK — 100% No-Backprop Causal Language Model
+# SPARK — Causal Language Model
 
 **SPARK** is an experimental ~52.2M-parameter (20.0M transformer body + 32.2M tied GPT-2 embeddings) causal language model trained **completely without `torch.autograd` or backpropagation** (`torch.no_grad()` throughout).
 
