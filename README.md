@@ -1,99 +1,91 @@
-# SPARK — Causal Language Model
 
-**SPARK** is an experimental ~52.2M-parameter (20.0M transformer body + 32.2M tied GPT-2 embeddings) causal language model trained **completely without `torch.autograd` or backpropagation** (`torch.no_grad()` throughout).
+PlainLoopMoE (V9) — Token-Adaptive Mixture-of-Expert-Loops LLM
 
-Built from scratch in Python and PyTorch on a single **RTX 4070 Ti (12 GB)**, SPARK uses Kolen-Pollack weight mirroring, local `bfloat16` attention-head updates, multi-scale causal decay biases, and path-routed SwiGLU to train smoothly on streaming OpenWebText.
+PlainLoopMoE is an experimental 121.2M-parameter causal language model featuring token-level adaptive compute routing (0x skip, 1x standard, and 2x recurrent loop experts) paired with a self-regulating Spring-Weighted Sleeping Beauty LR controller.
+Built from scratch in a single standalone PyTorch script (PlainLoopMoE_100M_V9.py) on a single RTX 4070 Ti (12 GB), the model dynamically allocates compute per token across a 4096-token context window while training on streaming OpenWebText.
 
-For detailed failure-mode diagnostics and technical findings, see [`RESEARCH_NOTE.md`](RESEARCH_NOTE.md).
+Observed Results (Single RTX 4070 Ti)
 
----
+Evaluated every 5M tokens on 128 fixed OpenWebText validation batches (524,288 tokens) and 128 fixed zero-shot Wikipedia batches (524,288 tokens, never seen during training), using the GPT-2 tokenizer (50,257 vocab) at SeqLen = 4096:
 
-## Observed Results (Single RTX 4070 Ti)
+Checkpoint	Batch Size	Tokens Seen	owt_val Loss	Zero-Shot wiki_val Loss	Throughput	Expert Routing (0x / 1x / 2x)
+v9_best (2.28B)
+	262,144 tok/step	2,280.06M	3.3790	4.1101	26.0k tok/s	24.4% / 59.5% / 16.0%
+v9_best (2.29B)
+	262,144 tok/step	2,290.02M	3.3739	4.1210	31.1k tok/s	24.9% / 58.9% / 16.2%
 
-Evaluated on held-out **OpenWebText (`owt`)** and **WikiText-2 test (`wiki`)** 1024-token blocks (GPT-2 tokenizer, `50,257` vocab):
+• GPT-2 Small Parity with Fewer Active FLOPs: At ~2.3B tokens on OpenWebText, owt_val = 3.3739 matches standard dense 124M GPT-2 baselines (~3.35–3.45) while skipping the expert MLP completely (E0(0x)) on ~25% of tokens.
 
-| Model | Batch Size | Tokens Observed | `owt` Val Loss | `wiki` Val Loss | Throughput | Notes |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`SPARK_v4`** | `4,096 tok/step` | **`97.01M`** | **`4.6407`** | **`6.1374`** | `~28.5k–33.1k tok/s` | Stabilized baseline |
-| **`SPARK_v5`** | `16,384 tok/step` | **`32.01M`** | **`5.2606`** | **`6.9349`** | **`~31.8k tok/s`** | `x=3.02`, `r_ent=0.93`, `skp=65` |
+How PlainLoopMoE V9 Works
 
----
+• Backbone (121.2M parameters): 7 base Transformer blocks + 1 Mixture-of-Expert-Loops layer (DIM = 768, 12 heads, MLP_HIDDEN = 2304, SEQ_LEN = 4096), built with RoPE, QK-Norm, RMSNorm, SwiGLU, zero-initialized output projections, tied embeddings, and Gemma-style soft-capped logits (30.0 * tanh(logits / 30.0)).
+• Mixture-of-Expert-Loops (LOOP_COUNTS = [0, 1, 1, 1, 2]):
+	• E0 (0x) — Compute Skip: Bypasses the expert MLP entirely (~24.8% of tokens) to save compute on easy predictions.
+	• E1–E3 (1x) — Standard Experts: Routes tokens through one of three specialized single-pass SwiGLU experts (~59.0% combined).
+	• E4 (2x) — Turbo Recurrent Loop: Runs a second pass through shared causal attention and the E4 SwiGLU expert (~16.2% of tokens) for deeper latent refinement on harder tokens.
+• Gumbel-Softmax + Straight-Through Estimator (STE): Anneals Gumbel routing noise (0.5 -> 0.1 over 1B tokens) with an STE gate (1.0 + gate_weights - gate_weights.detach()) and auxiliary load-balancing loss (0.05) to prevent expert collapse.
+• Spring-Weighted Sleeping Beauty LR: Recalculates the learning rate every 10M tokens directly from spring-damped smooth_loss headroom (LOSS_FLOOR = 2.60, LR_EXPONENT = 1.15, bounded within [3e-5, 6e-4] and capped at ±12% per update) instead of relying on a fixed step horizon.
 
-## How SPARK Works (No Autograd)
+Setup & Running PlainLoopMoE_100M_V9.py
 
-* **Architecture (`~52.2M` total / `20.0M` body):** 4 layers, `640` dim, `10` heads (`head_dim = 64`), `1024` context length, RoPE + QK-Norm, multi-scale causal log-decay biases (`LAYER_DECAYS`), parallel depthwise short-conv (`kernel = 4`), and path-routed SwiGLU (`1536` hidden, `8` paths, `4` active per token).
-* **Kolen-Pollack Weight Mirroring:** Feedback matrices (`B_v`, `B_conv`, `B_mlp`) smoothly track forward weights (`w_o`, `w_conv_proj`, `w_down`) so local credit aligns over training.
-* **Local Attention-Head Updates:** Exact local `Q/K/V` updates are computed in `bfloat16` inside `torch.no_grad()` directly from `e_v = e_layer @ B_v` through the attention softmax, RoPE inverse, and QK-Norm Jacobian.
-* **Cross-Layer Credit (`SPARK_v5`):**
-  * *Cross-Layer Output Readout:* Learned `softmax` weights blend `[x_0, ..., x_L]` into the final RMSNorm so early layers get direct output credit.
-  * *Value Residual:* Upper layers blend Layer 0's `v_0` via learned `sigmoid` gates.
-* **Stability Suite (`SPARK_v5`):** Smooth `tanh` soft-caps on SwiGLU (`±8.0`) and router logits (`±4.0`), path load-balancing, logit Z-loss (`1e-4`), outlier batch spike skipping, exponential norm rev-limiter, auto-rollback on validation spikes, and Windows lock-retry saving.
 
----
+1. Requirements
 
-## Setup & Running the `.py` File
+• Python 3.10 or 3.11 (64-bit)
+• NVIDIA GPU with CUDA and bfloat16 support (tested on RTX 4070 Ti 12 GB)
 
-### 1. Requirements
-* Python **3.10** or **3.11** (64-bit)
-* NVIDIA GPU with CUDA recommended (runs in ~2.4–3.6 GB VRAM)
+2. Install Dependencies
 
-### 2. Install Dependencies
-
-**Windows (PowerShell):**
-```powershell
+Windows (PowerShell):
+powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install torch --index-url https://download.pytorch.org/whl/cu124
+pip install torch --index-url https://pytorch.org
 pip install datasets transformers
-```
-
-**Linux / macOS:**
-```bash
+Use code with caution.
+Linux / macOS:
+bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install torch datasets transformers
-```
+Use code with caution.
 
-*(If you already have CUDA PyTorch installed globally, you only need `pip install datasets transformers`.)*
+3. Run or Resume Training
 
-### 3. Run Training
-```powershell
-py -3.11 SPARK_v5.py
-```
-*(Or `python SPARK_v5.py` inside your activated environment.)*
+powershell
+py -3.11 PlainLoopMoE_100M_V9.py
+Use code with caution.
+• Automatic Resume: Running the script automatically detects and resumes from plain_loop_moe_100m_v9_latest.pt (or plain_loop_moe_100m_v9_best.pt), restoring model weights, AdamW momentum buffers, token count, and Spring LR state.
+• Custom Checkpoint / Fresh Run:powershell
+py -3.11 PlainLoopMoE_100M_V9.py --resume path/to/checkpoint.pt
+py -3.11 PlainLoopMoE_100M_V9.py --fresh
+Use code with caution.
+• Safe Exit: Press Ctrl + C anytime to pause and save plain_loop_moe_100m_v9_latest.pt atomically.
 
-* First run streams OpenWebText directly from Hugging Face and builds the validation blocks automatically.
-* Press **`Ctrl + C`** anytime to safely save and exit. Running the same command again resumes automatically from `checkpoints_spark_v5/spark_v5_ckpt.pt`.
+4. Useful Settings Inside PlainLoopMoE_100M_V9.py
 
-### 4. Useful Settings Inside `SPARK_v5.py`
-* **`MICRO_BATCH` & `ACCUM_STEPS`:** Default `4` and `4` (`16,384 tok/step`, ~2.4 GB VRAM). Lower `MICRO_BATCH` to `2` (`ACCUM_STEPS = 8`) for <2 GB VRAM, or set `ACCUM_STEPS = 1` for fast `4,096 tok/step` updates.
-* **`MAX_TOKENS`:** Set to `100_000_000` for quick ~1-hour tests, `250_000_000` for standard runs, or `2_000_000_000` for long runs.
-* **`SAVE_DIR`:** Change folder name when testing new configs so checkpoints don't overwrite each other.
+• MICRO_BATCH & GRAD_ACCUM: Default 1 and 64 at SEQ_LEN = 4096 (262,144 tok/step). Reduce GRAD_ACCUM to 16 (65,536 tok/step) for 4x more frequent optimizer updates.
+• MAX_TOKENS: Default 10_000_000_000 (10B tokens). Because LR is loss-driven rather than MAX_TOKENS-driven, you can raise or lower this ceiling freely.
+• LOOP_COUNTS: Customize expert depths (e.g., [0, 1, 1, 1, 2]) to experiment with skip vs. multi-loop compute budgets.
 
-### 5. Reading the Log Line
-```text
-step 3013 | tok 32.01M | train 5.4263 | owt 5.2606 | wiki 6.9349 | emb 0.0311 x 3.02 r_ent 0.93 gn 0.95 | lr 0.000291 | skp 65 | 31787 tok/s [best]
-```
-* `train` — Average training cross-entropy loss since last print
-* `owt` / `wiki` — Validation loss on held-out OpenWebText / WikiText-2
-* `emb` — `tok_emb` RMS norm
-* `x` — Final residual stream RMS before output normalization
-* `r_ent` — Minimum SwiGLU router entropy across layers (`~0.6–1.5` = healthy path diversity)
-* `gn` — Peak raw gradient norm since last print
-* `skp` — Outlier batches skipped by the spike filter
-* `[best]` — New lowest `owt` validation loss saved to `spark_v5_best.pt`
+5. Reading the Log Lines
 
----
+Show Code
+Download diagram SVG
+• train — Average training cross-entropy loss over the last 5M tokens
+• owt_val — Validation loss on 128 fixed held-out OpenWebText batches
+• wiki_val — Zero-shot validation loss on 128 fixed Wikipedia batches
+• Val Experts — Percentage of validation tokens routed to E0(0x) skip, E1–E3(1x) standard, and E4(2x) turbo loop
+• s_loss / lr — Spring-damped loss tracker and current learning rate
+• [SAVED BEST] — New lowest owt_val saved to plain_loop_moe_100m_v9_best.pt
 
-## Files
+Files
 
-* `SPARK_v5.py` — Cross-layer readout + value residual + local `bf16` attention updates + collapse guard suite
-* `SPARK_v4.py` — Earlier stabilized baseline (`97.01M` tokens run, `owt 4.6407`)
-* `RESEARCH_NOTE.md` — Technical write-up of mechanisms, collapse diagnostics, and results
-* `LICENSE` — License terms
+• PlainLoopMoE_100M_V9.py — Standalone V9 training script (MoE-Loops + Spring Sleeping Beauty LR + dual fixed OWT/Wiki evaluation)
+• LICENSE — License terms
 
----
+License
 
-## License
-
-Released under the **SPARK Noncommercial & Attribution License v1.0** — see [`LICENSE`](LICENSE) for full terms. Free for noncommercial, academic, and personal use with attribution to **anmalilja-ops**; commercial use requires a separate paid license.
+Released under the Noncommercial & Attribution License — see `LICENSE` for full terms. Free for noncommercial, academic, and personal use with attribution to anmalilja-ops; commercial use requires a separate paid license.
+If you'd like to update the README once your run hits a later milestone (like 5B or 10B tokens) or add a text generation / inference snippet, let me know and I can drop that in for you.
+AI responses may include mistakes. Learn more
