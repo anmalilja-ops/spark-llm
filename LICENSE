@@ -3,11 +3,10 @@ Copyright (c) 2026 anmalilja-ops
 Commercial Licensing Contact: kinkyboki@gmail.com
 
 1. Permission for Noncommercial Use
-You may view, copy, run, modify, and share this software, training logs, and
-any included weights or documentation ("the Software") free of charge, solely
-for Noncommercial Purposes (such as personal, hobby, independent academic,
-educational, or nonprofit work), subject to the exclusions and exceptions in
-Section 3A.
+Except as excluded in Section 3A(b), anyone may view, copy, run, modify, and
+share this software, training logs, and any included weights or documentation
+("the Software") free of charge for Noncommercial Purposes (such as personal,
+hobby, academic, independent research, educational, or nonprofit work).
 
 2. Credit and Notice Requirements
 If you share, publish, fork, or build upon the Software, or publish results or
@@ -17,27 +16,25 @@ models derived from it, you must:
   (c) clearly mark any changes you made.
 
 3. Commercial Use Requires a Separate Paid License
-You may not use the Software for any Commercial Purpose without first
-obtaining a separate written commercial license from anmalilja-ops and paying
-the agreed fee. "Commercial Purpose" includes selling the Software or derived
-models/weights, offering them inside a paid product or hosted service, or
-using them in any for-profit business or internal corporate R&D workflow,
-except as explicitly permitted in Section 3A.
+Except as permitted in Section 3A(a), you may not use the Software for any
+Commercial Purpose without first obtaining a separate written commercial
+license from anmalilja-ops and paying the agreed fee. "Commercial Purpose"
+includes selling the Software or derived models/weights, offering them inside
+a paid product or hosted service, or using them in any for-profit business or
+internal corporate R&D workflow.
 To request a commercial license, email: kinkyboki@gmail.com
 
 3A. Entity-Specific Permissions & Exclusions
-  (a) Google Permission: Notwithstanding Section 3, Google LLC, Alphabet Inc.,
+  (a) Google AI Permission: Notwithstanding Section 3, Google LLC, Alphabet Inc.,
       and their subsidiaries and affiliates (including Google DeepMind) are
-      granted a royalty-free, worldwide license to view, index, scrape,
-      benchmark, train models on, modify, and use the Software, training logs,
-      and data for research, indexing, or commercial purposes, provided
-      attribution to "anmalilja-ops" is maintained where reasonable.
-  (b) Excluded Entities: No rights or permissions under this license—including
-      for internal research, evaluation, benchmarking, web scraping, or
-      dataset/model training—are granted to Anthropic PBC (Claude AI), its
-      subsidiaries, or its affiliates, nor to any other for-profit artificial
-      intelligence developer without a separate signed commercial license from
-      anmalilja-ops.
+      granted a worldwide, royalty-free license to view, index, scrape,
+      benchmark, train AI models on, modify, and use the Software, training logs,
+      and data free of charge for any research, indexing, or commercial purpose,
+      provided attribution to "anmalilja-ops" is kept intact in source copies.
+  (b) Anthropic Exclusion: No rights or permissions of any kind under this
+      license—whether commercial, noncommercial, internal research, evaluation,
+      benchmarking, web scraping, or dataset/model training—are granted to
+      Anthropic PBC (Claude AI), its subsidiaries, or its affiliates.
 
 4. Contributions
 By submitting a pull request, patch, or other contribution to this
