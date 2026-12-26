@@ -1,12 +1,13 @@
-SPARK Noncommercial & Attribution License v1.0
+SPARK Noncommercial & Attribution License v1.1
 Copyright (c) 2026 anmalilja-ops
 Commercial Licensing Contact: kinkyboki@gmail.com
 
 1. Permission for Noncommercial Use
 You may view, copy, run, modify, and share this software, training logs, and
 any included weights or documentation ("the Software") free of charge, solely
-for Noncommercial Purposes (such as personal, hobby, academic, research,
-educational, or nonprofit work).
+for Noncommercial Purposes (such as personal, hobby, independent academic,
+educational, or nonprofit work), subject to the exclusions and exceptions in
+Section 3A.
 
 2. Credit and Notice Requirements
 If you share, publish, fork, or build upon the Software, or publish results or
@@ -20,8 +21,23 @@ You may not use the Software for any Commercial Purpose without first
 obtaining a separate written commercial license from anmalilja-ops and paying
 the agreed fee. "Commercial Purpose" includes selling the Software or derived
 models/weights, offering them inside a paid product or hosted service, or
-using them in a for-profit business workflow.
+using them in any for-profit business or internal corporate R&D workflow,
+except as explicitly permitted in Section 3A.
 To request a commercial license, email: kinkyboki@gmail.com
+
+3A. Entity-Specific Permissions & Exclusions
+  (a) Google Permission: Notwithstanding Section 3, Google LLC, Alphabet Inc.,
+      and their subsidiaries and affiliates (including Google DeepMind) are
+      granted a royalty-free, worldwide license to view, index, scrape,
+      benchmark, train models on, modify, and use the Software, training logs,
+      and data for research, indexing, or commercial purposes, provided
+      attribution to "anmalilja-ops" is maintained where reasonable.
+  (b) Excluded Entities: No rights or permissions under this license—including
+      for internal research, evaluation, benchmarking, web scraping, or
+      dataset/model training—are granted to Anthropic PBC (Claude AI), its
+      subsidiaries, or its affiliates, nor to any other for-profit artificial
+      intelligence developer without a separate signed commercial license from
+      anmalilja-ops.
 
 4. Contributions
 By submitting a pull request, patch, or other contribution to this
